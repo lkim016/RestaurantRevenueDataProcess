@@ -1,0 +1,163 @@
+---
+title: "Analyze Sales"
+subtitle: CS5200 Practicum I
+author: "Kim, Lori"
+date: "`r format(as.Date('2025-10-28'), '%B %d, %Y')`"
+output:
+  pdf_document: default
+---
+
+```{r set-knitr-chunk-options, echo=FALSE}
+rm(list=ls())
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+```
+
+```{r mysqlConnection, eval = T}
+# Warning suppression turned off with above code chunk options
+# https://stackoverflow.com/questions/23189012/how-do-i-suppress-the-warning-from-including-a-library-when-using-knitr-in-r
+library(sqldf)
+library(DBI)
+library(RSQLite)
+library(knitr)
+library(kableExtra)
+
+
+## define settings
+db_host_aiven <- "cs5200-mysql-dev-northeastern-1b67.b.aivencloud.com"
+db_port_aiven <- 20430
+db_name_aiven <- "defaultdb"
+db_user_aiven <- "avnadmin"
+db_pwd_aiven <- "AVNS_nyJSRycCmy4w02ev_Bf"
+
+
+## connect to remote MySQL server and database
+## mydb.aiven
+mysqldb <- dbConnect(RMySQL::MySQL(),
+                user = db_user_aiven,
+                password = db_pwd_aiven,
+                dbname = db_name_aiven,
+                host = db_host_aiven,
+                port = db_port_aiven)
+```
+
+
+
+## Analysis by Restaurant
+Note: Total spent (not including tips) is calculated as (food + alcohol) - ((food + alcohol) * discount)
+```{r restaurantAnalysis}
+
+select = "select visit.rname, visit.visitCount, visit.uniqueCustomerCount, lm.loyaltyMemberCount, ts.totalSpent
+from (
+select rv.rid, r.rname, count(rv.visitID) as visitCount, count(distinct rv.CustomerID) as uniqueCustomerCount
+from Restaurants r
+left join RestaurantVisits rv on r.rid = rv.rid
+left join Customer c on rv.CustomerID = c.CustomerID
+group by rv.rid, r.rname
+order by r.rname) visit
+left join (
+select rc.rid, count(rc.CustomerID) as loyaltyMemberCount
+from RestaurantCustomer rc
+where rc.LoyaltyMember = 1
+group by rc.rid
+) lm on visit.rid = lm.rid
+left join (
+select rv.rid, sum(perVisitSpent) as totalSpent
+from (
+select rid, (FoodBill + AlcoholBill) - ((FoodBill + AlcoholBill) * DiscountApplied) as perVisitSpent
+from RestaurantVisits
+) rv
+group by rv.rid
+) ts on visit.rid = ts.rid;"
+
+data <- dbGetQuery(mysqldb, select)
+data[] <- lapply(data, function(x) replace(x, is.na(x), 0))
+
+colnames(data) <- c("Restaurant", " VisitCount", "UniqueCustomerCount", "LoyaltyMemberCount", "TotalSpent")
+
+# table formatting to generate data frame in well-formatted table
+cap = "Analysis by Restaurant"
+knitr::kable(data, format = "latex", caption = cap) %>%
+  kable_styling(latex_options = c("hold_position"), position = "center", bootstrap_options = c("striped", "hover")) %>%
+  add_header_above(c(" " = 1, " " = 1, "Analysis" = 1, " " = 1, " " = 1)) %>%
+  column_spec(c(2:length(data)), bold = TRUE, color = "blue") %>%
+  footnote(general = "This table lists a summary of the restaurant's data.")
+
+```
+
+
+
+
+
+
+## Sales & Visit Analytics
+Note: Total revenue (not including tips) is calculated as (food + alcohol) - ((food + alcohol) * discount)
+```{r saleVisitAnalytics}
+
+select = "select rev.rname, sum(rev.perVisitSpent) as totalRev, avg(partySize) as avgPartySize, sum(rev.perVisitSpent)/avg(partySize) as avgPerPartySpent
+from (
+    select r.rid, r.rname, rv.visitID, rv.VisitDate, (FoodBill + AlcoholBill) - ((FoodBill + AlcoholBill) * DiscountApplied) as perVisitSpent, partySize
+    from Restaurants r
+    left join RestaurantVisits rv on r.rid = rv.rid
+    left join (
+      select rv.visitID, count(visitPersonID) as partySize
+      from RestaurantVisits rv
+      join VisitParty vp on rv.visitID = vp.visitID
+      where rv.VisitDate >= (select DATE_SUB(max(VisitDate), INTERVAL 2 YEAR) from RestaurantVisits)
+      group by rv.visitID
+    ) visitSize on rv.visitID = visitSize.visitID
+) rev
+group by rev.rname
+;"
+
+data <- dbGetQuery(mysqldb, select)
+data[] <- lapply(data, function(x) replace(x, is.na(x), 0))
+rn = data$"rname"
+rn = gsub("&", "and", rn)
+rn = gsub(" |'", "_", rn)
+data_t <- t(data)
+colnames(data_t) <- rn
+data_t <- data_t[-1, ]
+
+# table formatting to generate data frame in well-formatted table
+cap = "Sales and Visit Analytics"
+knitr::kable(data_t, format = "latex", booktabs = TRUE, caption = cap) %>%
+  kable_styling(latex_options = c("scale_down", "hold_position"), position = "center", bootstrap_options = c("striped", "hover")) %>%
+  add_header_above(c(" " = 1, "Analysis" = 1)) %>%
+  # column_spec(c(2:length(data_t)), bold = TRUE, color = "blue") %>%
+  footnote(general = "This table lists Sales and Visit Analytics data.")
+
+```
+
+
+
+## Trend by Year for Florida
+Note: Total revenue (not including tips) is calculated as (food + alcohol) - ((food + alcohol) * discount)
+```{r floridaTrendByYear, fig.pos = 'H', fig.align = 'center'}
+
+select = "select YEAR(rv.VisitDate) as VisitYear, sum(perVisitSpent) as totalRev
+from Restaurants r
+join RestaurantCity rc on r.cityID = rc.cityID
+left join (
+select rid, VisitDate, (FoodBill + AlcoholBill) - ((FoodBill + AlcoholBill) * DiscountApplied) as perVisitSpent
+from RestaurantVisits
+) rv on r.rid = rv.rid
+where lower(rc.state) = 'fl'
+group by YEAR(rv.VisitDate)
+;"
+
+data <- dbGetQuery(mysqldb, select)
+
+# construct a line chart that plots year along the x-axis versus total revenue from both food and alcohol across all restaurants in Florida
+plot(data$VisitYear, data$totalRev, type = "l", col = "blue", main = "Trend by Year - Florida Restaurants",
+     xlab = "Visit Years", ylab = "Total Revenue")
+
+points(data$VisitYear, data$totalRev,
+       pch = 20,
+       cex = 1)
+
+```
+
+
+```{r mysqlDisconnect, eval = T}
+dbDisconnectStatus = dbDisconnect(mysqldb)
+```

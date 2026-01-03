@@ -1,0 +1,117 @@
+---
+pdf_document:
+  extra_dependencies: amsmath
+author: "Kim, Lori"
+date: "`r format(as.Date('2025-10-28'), '%B %d, %Y')`"
+output:
+  pdf_document: default
+title: "Practicum I - Design Normalized Database"
+---
+
+```{r set-knitr-chunk-options, echo=FALSE}
+rm(list=ls())
+knitr::opts_chunk$set(echo=FALSE, warning=FALSE, message=FALSE)
+```
+
+## Functional Dependencies
+<!-- not all rows have a ServerEmpID nor a Customer nor VisitTime, so how to best identify a visit? -->
+
+The relation 'RestaurantVisits' has the following functional dependencies:
+$\newline ServerEmpID \rightarrow ServerName, ServerBirthDate, ServerTIN$
+
+$\newline (rid, ServerEmpID, StartDateHired) \rightarrow EndDateHired, HourlyRate$
+
+$\newline CustomerEmail \rightarrow CustomerName, CustomerPhone$
+
+$\newline (rid, CustomerEmail) \rightarrow LoyaltyMember$
+
+$\newline (rid, ServerEmpID, CustomerEmail, VisitDate, FoodBill) \rightarrow Genders$
+
+$\newline (rid, ServerEmpID, CustomerEmail, VisitDate, FoodBill, Genders) \rightarrow PartySize$
+
+$\newline (rid, ServerEmpID, CustomerEmail, VisitDate, VisitTime, FoodBill) \rightarrow MealType,\\WaitTime, TipAmount, DiscountApplied, PaymentMethod, orderedAlcohol, AlcoholBill$
+
+The relation 'Restaurant' has the following functional dependencies:
+$\newline rid \rightarrow city$
+
+$\newline city \rightarrow state$
+
+$\newline rid \rightarrow rname, city, state, hasService$
+
+
+
+<!-- # Normalization Guidelines -->
+<!-- 1NF   -->
+<!-- - atomic indivisble values   -->
+<!-- - relation must have no repeating groups of attributes or tupes -->
+
+<!-- 2NF   -->
+<!-- - Is in 1NF   -->
+<!-- - All non-prime attributes are fully functionallyl dependent on the entire primary key - no partial - no insert, update, delete anomaly -->
+<!-- dependencies -->
+
+<!-- 3NF   -->
+<!-- - Is in 2NF   -->
+<!-- - No transitive dependency -->
+
+<!-- a non-key field must provide a fact about the key, the whole key, and nothing but the key. -->
+## Normalization
+1. $rid \rightarrow rname, city, state, hasService$
+a. RestaurantCity and Restaurants  
+Issue: 3NF - No transitive dependency
+$\newline cityID \rightarrow city, state$
+$\newline rid \rightarrow rname, cityID, hasService$
+
+2. $(rid, ServerEmpID, CustomerEmail, VisitDate, VisitTime) \rightarrow MealType,\\WaitTime, FoodBill, TipAmount, DiscountApplied, PaymentMethod, orderedAlcohol, AlcoholBill$
+a. RestaurantVisits  
+Surrogate Key: VisitID
+$\newline visitID \rightarrow rid, ServerEmpID, CustomerID, VisitDate, VisitTime, MealCode,\\WaitTime, FoodBill, TipAmount, DiscountApplied, PaymentType, orderedAlcohol, AlcoholBill$
+
+b. MealDesc  
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline mealCode \rightarrow MealType$
+
+c. PaymentDesc  
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline paymentType \rightarrow PaymentMethod$
+
+d. Gender, VisitParty  
+3NF - No transitive dependency
+$genderCode \rightarrow gender$
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - All attribute must contain atomic indivisible values
+$\newline visitPersonID \rightarrow visitID, GenderCode$
+
+
+e. Server
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline ServerEmpID \rightarrow ServerName, ServerBirthDate, ServerTIN$
+
+f. RestaurantServer  
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline (rid, ServerEmpID, StartDateHired) \rightarrow EndDateHired, HourlyRate$
+
+g. Customer  
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline customerID \rightarrow CustomerName, CustomerPhone, CustomerEmail$
+
+h. RestaurantCustomer  
+3NF - No transitive dependency  
+2NF - Non-prime attributes are fully functionally dependent on the entire primary key  
+1NF - Already in 1NF
+$\newline (rid, customerID) \rightarrow LoyaltyMember$
+
+
+## ERD
+![Restaurant Visits ERD](Restaurants ERD.PractI.png)
+
