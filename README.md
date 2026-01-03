@@ -10,7 +10,7 @@ To be able to run the pipeline, make sure that the following prerequisites are i
 ## Instructions
 1. Clone the repository:  
 `git clone https://github.com/lkim016/CS5200-PracticumI.git`
-2. Open project in R Studio
+2. Open R Studio project in R Studio
   - Run "deleteDB.PractI.KimL.R"
   - Run "createDB.PractI.KimL.R"
   - Run "loadDB.PractI.KimL.R"
