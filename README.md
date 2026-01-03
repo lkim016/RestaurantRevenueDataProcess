@@ -2,7 +2,7 @@
 A pipeline process of extracting, transforming, and loading a data from a denormalized CSV along with a SQLite database of restaurants' visits, revenue, and sales transactions data (synthetically generated) into a normalized database which is designed and built with a logical data model, relational schema, and realization of the relational schema in a MySQL relational database that is hosted with Aiven cloud-server. This program is a simulation of a data pipline that uses ETL to extract data from the denormalized CSV file combined with the SQLite database as a data dump to construct a normalized data schema and database.
 
 ### Prerequisites
-To be able to run the pipeline, make sure that the following prerequisites are set:
+To be able to run the pipeline, make sure that the following prerequisites are complete:
 1. R and R Studio: [Setup](https://www.statology.org/how-to-install-set-up-r/)
 2. **Aiven** Database needs to be turned on
   - contact kim.lor@northeastern.edu
