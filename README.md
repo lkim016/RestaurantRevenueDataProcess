@@ -3,6 +3,14 @@ An end-to-end ETL data pipeline project simulating a restaurant revenue data pla
 
 Tech Stack: R, SQL, MySQL, SQLite, Aiven cloud, RStudio
 
+### Key Features
+
+- End-to-end ETL pipeline extracting and transforming data from a denormalized CSV and SQLite database
+- Normalized relational schema design with logical data model
+- Cloud-hosted MySQL database on Aiven
+- Data reconciliation and validation testing
+- Revenue reporting dashboard built in R Markdow
+
 ### Prerequisites
 To be able to run the pipeline, make sure that the following prerequisites are complete:
 1. R and R Studio: [Setup](https://www.statology.org/how-to-install-set-up-r/)
