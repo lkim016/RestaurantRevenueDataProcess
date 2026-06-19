@@ -1,4 +1,4 @@
-# Practicum I - Restaurant Revenue Data Process
+# Restaurant Revenue Data Process
 An end-to-end ETL data pipeline project simulating a restaurant revenue data platform. Extracts and normalizes data from a denormalized CSV and SQLite database, transforms it using R, and loads it into a cloud-hosted MySQL database on Aiven. Includes schema design, reconciliation testing, and a revenue reporting dashboard.
 
 Tech Stack: R, SQL, MySQL, SQLite, Aiven cloud, RStudio
